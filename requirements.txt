@@ -1,11 +1,9 @@
-sklearn
-pandas
-numpy
-matplotlib
-scikit-learn
-scikit-learn-intelex
-optuna
-pymoo
-xgboost
-lightgbm
-catboost
+# The workflow's own Python dependencies. The build installs perd-worker
+# itself, so it is not listed here. The original notebook also used
+# scikit-learn-intelex, optuna, xgboost, lightgbm and pandas, which the
+# rework does not need. See docs/UPSTREAM_requirements.txt.
+numpy==2.4.1
+scipy==1.18.1
+scikit-learn==1.10.0
+catboost==1.2.10
+pymoo==0.6.2

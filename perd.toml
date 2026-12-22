@@ -1,0 +1,16 @@
+# PERD's build and Store settings for this workflow.
+# Guide: https://perd.app/docs/workflows/publishing/#compute-class-perdtoml
+
+[compute]
+# small is 2 vCPU and 8 GiB. Measured on two cores, the default optimize run
+# (two CatBoost fits and NSGA-II with 100 designs over 100 generations) takes
+# about 5 s, the 1,000 generations of the original about 20 s, and the model
+# check about 6 s, or 30 s with the grid search. The worker peaks near 190 MB.
+class = "small"
+
+[workflow]
+summary = "Hydraulic fracture design for a shale gas well with CatBoost surrogates of simulated water and gas totals, NSGA-II multi-objective search and cross-validated benchmarks."
+tags = ["completion", "hydraulic-fracturing", "shale-gas", "optimization", "nsga-ii", "catboost", "surrogate-model"]
+category = "Completion"
+license = "MIT"
+homepage = "https://github.com/Mechtanium/perd-frac-design-moo"
