@@ -13,6 +13,7 @@ import json
 import perdlit as pl
 
 import fracmoo as f
+from user_files import read_once
 from workflow import evaluate, optimize, predict
 
 FRONT_FIELDS = [4, 5, 6, 2, 3, 7, 8, 9]
@@ -52,20 +53,19 @@ def design_text(row) -> str:
 
 
 # --------------------------------------------------------------------- sidebar
-table, data, problem = "", None, None
+file, data, problem = None, None, None
 with pl.sidebar:
     pl.header("Simulation runs")
-    source = pl.radio("Source", ["Bundled tNavigator runs", "Upload CSV"], key="source")
-    if source == "Upload CSV":
-        uploaded = pl.file_uploader(
-            "Simulation table", type=["csv"], key="upload", help=f"Columns {', '.join(f.COLUMNS)}, one row per run."
+    source = pl.radio("Source", ["Bundled tNavigator runs", "My file"], key="source")
+    if source == "My file":
+        file = pl.get_data(
+            "Simulation table",
+            type="json",
+            key="data",
+            help=f"A list of records with the fields {', '.join(f.COLUMNS)}, one per run. tools/to_json.py in the workflow's repository makes one from a CSV file.",
         )
-        if uploaded is not None:
-            table = uploaded.read().decode("utf-8", errors="replace")
-            try:
-                data = f.read_table(table)
-            except ValueError as error:
-                problem = str(error)
+        if file is not None:
+            data, problem = read_once(pl.session_state, file, f.read_table)
     else:
         data = f.sample_table()
 
@@ -108,10 +108,12 @@ pl.caption(
     "The surrogates interpolate between simulated designs well, but they cannot predict an angle or a stage count that "
     "the table lacks. Check the Model check tab before trusting a design outside the table."
 )
+# The file, for the operations that read it.
+own = {} if file is None else {"data": file}
 if problem:
     pl.markdown(f"**The file cannot be used.** {problem}")
 elif data is None:
-    pl.caption("Upload a CSV file in the sidebar to begin.")
+    pl.caption("Choose a file with Simulation table in the sidebar to begin.")
 
 optimize_tab, check_tab, single_tab, data_tab = pl.tabs(["Optimize", "Model check", "Single design", "Data"], key="tabs")
 
@@ -120,7 +122,7 @@ with optimize_tab:
         "Optimize",
         callable=optimize,
         kwargs={
-            "table": table,
+            **own,
             "search_space": search_space,
             "population": population,
             "generations": generations,
@@ -182,7 +184,7 @@ with check_tab:
     checked = pl.button(
         "Check the models",
         callable=evaluate,
-        kwargs={"table": table, "folds": 5, "seeds": 3, "upstream_protocol": True, "tune": tune, **model},
+        kwargs={**own, "folds": 5, "seeds": 3, "upstream_protocol": True, "tune": tune, **model},
         key="evaluate",
         disabled=data is None,
     )
@@ -217,7 +219,7 @@ with single_tab:
     single = pl.button(
         "Predict",
         callable=predict,
-        kwargs={"rotation": rotation, "frac_type": frac_type, "stages": stages, "table": table, "seed": seed, **model},
+        kwargs={"rotation": rotation, "frac_type": frac_type, "stages": stages, **own, "seed": seed, **model},
         key="predict",
         disabled=data is None,
     )
@@ -254,5 +256,5 @@ with data_tab:
                 height=220,
                 key=f"data_{title}",
             )
-    if source != "Upload CSV":
+    if source != "My file":
         pl.caption("Simulation results from tNavigator by Adam Zainuri, published with the original repository. No separate terms are stated for the data.")

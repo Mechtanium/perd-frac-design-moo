@@ -30,7 +30,11 @@ The design with the smallest $s$ is the compromise.
 - `evaluate` cross-validates the surrogates against a linear model and the mean, by random 5-fold splits over three seeds, by leaving out one rotation angle at a time and by the 80 to 20 split of the original.
 - `predict` estimates the water and gas totals of one design and flags an extrapolation.
 
-All three accept a CSV table with the columns `rotation_deg`, `frac_type`, `stages`, `water_stb` and `gas_mscf`, or the column names of the original spreadsheet. An empty table stands for the bundled runs, so a first run needs no upload.
+All three accept a table with the columns `rotation_deg`, `frac_type`, `stages`, `water_stb` and `gas_mscf`, or the column names of the original spreadsheet. An empty table stands for the bundled runs, so a first run needs no file.
+
+## A file of your own
+
+On the page, choose **My file** and press **Simulation table**. The button offers the JSON files of PERD's file manager, and the operations read the chosen one themselves. A file is a list of records with the names of the columns above, such as `[{"rotation_deg": 30, "frac_type": "...", "stages": 5, "water_stb": 21000, "gas_mscf": 480000}, ...]`. `python tools/to_json.py table.csv` turns a CSV file into one. In a call from Python, pass a connected file as `data`, or CSV text as `table`.
 
 ## Results
 

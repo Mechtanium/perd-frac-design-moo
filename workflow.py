@@ -15,9 +15,10 @@ import math
 import threading
 from typing import Any, AsyncIterator, Iterator
 
-from perd_worker import WorkflowStreamOutput, workflow
+from perd_worker import WorkflowData, WorkflowStreamOutput, workflow
 
 import fracmoo as f
+from user_files import table_of
 
 SPACES = ("observed", "original")
 
@@ -109,6 +110,7 @@ async def optimize(
     learning_rate: float = 0.1,
     seed: int = 42,
     upstream_protocol: bool = False,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, int, float, float, int, str, int, float, float, int]:
     """Fit the surrogates and search the fracture designs for little water and much gas.
 
@@ -132,7 +134,10 @@ async def optimize(
 
     Water totals are in STB and gas totals in MSCF. The simulated values are 0
     and the last field is 0 for designs that the table lacks.
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     if search_space not in SPACES:
         raise ValueError(f"search_space must be 'observed' or 'original', not {search_space!r}.")
     _check("population", population, 4, 500)
@@ -177,6 +182,7 @@ async def evaluate(
     learning_rate: float = 0.1,
     upstream_protocol: bool = True,
     tune: bool = False,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, str, str, str, int, float, float, float, int, int]:
     """Cross-validate the CatBoost surrogates against a linear model and the mean.
 
@@ -191,7 +197,10 @@ async def evaluate(
 
     - ``("progress", "", "", "", 0, 0, 0, 0, done, total)``
     - ``("score", scheme, target, model, seed, RMSE, MAE, R2, 0, 0)``, with the scheme ``kfold``, ``rotation`` or ``upstream``, the target ``water`` or ``gas`` and the model ``CatBoost``, ``Linear`` or ``Mean``
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     _check("folds", folds, 2, 20)
     _check("seeds", seeds, 1, 10)
     settings = _settings(depth, iterations, learning_rate)
@@ -212,6 +221,7 @@ async def predict(
     iterations: int = 1000,
     learning_rate: float = 0.1,
     seed: int = 42,
+    data: WorkflowData = None,
 ) -> str:
     """Estimate the water and gas totals of one fracture design with the surrogates.
 
@@ -219,7 +229,10 @@ async def predict(
     ``simulated_water_stb``, ``simulated_gas_mscf`` (null for designs that
     the table lacks) and ``extrapolation``, true for a design outside the
     angles, types or stage counts of the table.
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     _check("rotation", rotation, 0, 179)
     _check("stages", stages, 1, 20)
     _check("seed", seed, 0, 2**31 - 1)
